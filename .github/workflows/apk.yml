@@ -1,0 +1,48 @@
+
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'surucu-sistemi-kaynak.zip'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak dosyaları indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK hazırla
+        uses: android-actions/setup-android@v3
+
+      - name: Android araçlarını kur
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: ZIP dosyasını çıkar
+        run: unzip -q surucu-sistemi-kaynak.zip -d .
+
+      - name: APK derle
+        run: gradle --no-daemon assembleDebug
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: surucu-sistemi-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
